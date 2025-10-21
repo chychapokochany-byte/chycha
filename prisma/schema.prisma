@@ -1,0 +1,98 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  testCompleted Boolean @default(false)
+  currentLevel  String  @default("A2") // A2, B1, B2
+  
+  reviews       Review[]
+  lessonProgress LessonProgress[]
+}
+
+model Word {
+  id           String   @id @default(cuid())
+  english      String   @unique
+  russian      String
+  transcription String?
+  frequency    Int      @default(0) // Частотность по Gunemark (1-1200)
+  category     String?  // Например: "verb", "noun", "adjective"
+  example      String?  // Пример использования
+  createdAt    DateTime @default(now())
+  
+  reviews      Review[]
+}
+
+model Lesson {
+  id          String   @id @default(cuid())
+  number      Int      @unique // 1-16 (уроки Петрова)
+  title       String   // Название урока на русском
+  description String?  // Описание
+  content     String   // JSON с фразами и упражнениями
+  createdAt   DateTime @default(now())
+  
+  progress    LessonProgress[]
+}
+
+model Review {
+  id          String   @id @default(cuid())
+  userId      String
+  wordId      String
+  interval    Int      @default(1)    // Интервал в днях
+  easeFactor  Float    @default(2.5)  // Фактор лёгкости (SRS)
+  repetitions Int      @default(0)    // Количество повторений
+  nextReview  DateTime                // Дата следующего повторения
+  lastReviewed DateTime @default(now())
+  createdAt   DateTime @default(now())
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  word        Word     @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, wordId])
+  @@index([userId, nextReview])
+}
+
+model LessonProgress {
+  id          String   @id @default(cuid())
+  userId      String
+  lessonId    String
+  completed   Boolean  @default(false)
+  progress    Int      @default(0) // Процент выполнения (0-100)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson      Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, lessonId])
+}
+
+model MotivationalPhrase {
+  id        String   @id @default(cuid())
+  text      String   // Мотивационная фраза на русском
+  author    String?  // Автор (если есть)
+  createdAt DateTime @default(now())
+}
+
+model VideoClip {
+  id          String   @id @default(cuid())
+  title       String   // Название на русском
+  url         String   // URL видео
+  transcript  String   // JSON с таймкодами и текстом для "жестового перевода"
+  duration    Int      // Длительность в секундах
+  level       String   @default("A2") // A2, B1, B2
+  createdAt   DateTime @default(now())
+}
