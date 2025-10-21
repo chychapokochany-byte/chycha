@@ -1,0 +1,152 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String?  @unique
+  name      String?
+  level     String   @default("A2") // A2, B1, B2
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  wordProgress WordProgress[]
+  lessonProgress LessonProgress[]
+  testResults TestResult[]
+
+  @@map("users")
+}
+
+model Word {
+  id          String   @id @default(cuid())
+  english     String
+  russian     String
+  phonetic    String?
+  category    String?  // noun, verb, adjective, etc.
+  difficulty  Int      @default(1) // 1-5 scale
+  frequency   Int      @default(1) // word frequency rank
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  wordProgress WordProgress[]
+
+  @@map("words")
+}
+
+model WordProgress {
+  id              String   @id @default(cuid())
+  userId          String
+  wordId          String
+  correctCount    Int      @default(0)
+  incorrectCount  Int      @default(0)
+  lastReviewed    DateTime?
+  nextReview      DateTime?
+  interval        Int      @default(1) // days
+  easeFactor      Float    @default(2.5)
+  repetitions     Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  word Word @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, wordId])
+  @@map("word_progress")
+}
+
+model Lesson {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  order       Int
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  lessonProgress LessonProgress[]
+  lessonWords    LessonWord[]
+
+  @@map("lessons")
+}
+
+model LessonWord {
+  id       String @id @default(cuid())
+  lessonId String
+  wordId   String
+
+  // Relations
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  word   Word   @relation(fields: [wordId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, wordId])
+  @@map("lesson_words")
+}
+
+model LessonProgress {
+  id        String   @id @default(cuid())
+  userId    String
+  lessonId  String
+  completed Boolean  @default(false)
+  score     Int?     // percentage score
+  completedAt DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, lessonId])
+  @@map("lesson_progress")
+}
+
+model TestResult {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String   // "placement", "progress", "final"
+  score     Int      // percentage
+  level     String?  // A2, B1, B2
+  answers   Json     // store test answers
+  createdAt DateTime @default(now())
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("test_results")
+}
+
+model Video {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  url         String
+  duration    Int?     // seconds
+  transcript  String?  // video transcript for clickable translation
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("videos")
+}
+
+model MotivationalPhrase {
+  id        String   @id @default(cuid())
+  text      String
+  category  String?  // "encouragement", "celebration", "reminder"
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+
+  @@map("motivational_phrases")
+}
